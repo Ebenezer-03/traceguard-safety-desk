@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "traceguard_desk",
+      "front_man": "traceguard_front",
+      "aliases": [
+        "traceguard_desk",
+        "traceguard_front"
+      ],
+      "url": "traceguard_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

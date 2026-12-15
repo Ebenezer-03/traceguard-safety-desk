@@ -1,0 +1,18 @@
+{
+  "name": "traceguard-open-agentic-web-demo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "sites/task-desk",
+    "sites/traceguard-desk"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n task,traceguard -c blue,magenta \"npm:dev:task\" \"npm:dev:traceguard\"",
+    "dev:task": "npm run dev --workspace traceguard-task-desk",
+    "dev:traceguard": "npm run dev --workspace traceguard-safety-desk",
+    "build": "npm run build:task && npm run build:traceguard",
+    "build:task": "npm run build --workspace traceguard-task-desk",
+    "build:traceguard": "npm run build --workspace traceguard-safety-desk"
+  },
+  "devDependencies": { "concurrently": "^9.1.2" }
+}

@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "task_desk",
+  "front_man": "task_desk_front",
+  "available": false,
+  "reason": "Static demo bundle; no public MCP facade."
+}

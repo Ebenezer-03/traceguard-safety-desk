@@ -1,0 +1,52 @@
+{
+  "brand": "Traceguard Safety Desk",
+  "networks": [{
+    "name": "traceguard_desk",
+    "front_man": "traceguard_front",
+    "hocon": "./traceguard_desk.network.json",
+    "description": "Review a synthetic action packet and explain what evidence it contains and what remains unverified.",
+    "tags": ["agentified-website", "safety-review"],
+    "sample_queries": [
+      "Review this synthetic action packet for missing or inconsistent evidence.",
+      "Explain which facts this packet does and does not establish."
+    ]
+  }],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Traceguard is a review-only peer in this demo and does not call other networks."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "traceguard_desk",
+    "front_man": "traceguard_front",
+    "available": false,
+    "reason": "Static demo bundle; no public MCP facade."
+  },
+  "theme": { "primary": "#176b50" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [{
+      "network": "traceguard_desk",
+      "front_man": "traceguard_front",
+      "aliases": ["traceguard_desk", "traceguard_front"],
+      "url": "traceguard_desk"
+    }],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}
