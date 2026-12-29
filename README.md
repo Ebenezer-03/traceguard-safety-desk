@@ -1,26 +1,15 @@
 # Traceguard Safety Desk
 
-A two-site browser demo for reviewing synthetic agent actions. **Task Desk** prepares a file-share proposal and runs a deterministic policy check. **Traceguard Desk** provides an advisory explanation through a separate agent network.
+Task Desk prepares a synthetic file-share proposal. With consent, it sends a bounded packet to the Traceguard Desk read-only action over the browser runtime action bridge. Task Desk validates the returned decision and requires a separate final confirmation before changing its in-memory fixture. Reloading resets the fixture.
 
 ## Run locally
 
-Requires Node.js 22+.
+Use Node 24. From web-demo run npm install followed by npm run dev. Open http://localhost:5173 for Task Desk and http://localhost:5174 for Traceguard Desk. Use localhost consistently because the bridge checks the caller origin.
 
-```sh
-cd web-demo
-npm install
-npm run dev
-```
+Select Avery Chen and Complete event trail. Click Prepare review, Request peer review, approve sending the packet and click Send for review. At ALLOWED there is no receipt. Confirm synthetic share and then Confirm share to commit. Repeat with External address or One event is missing. Declining consent skips the bridge. Optional model chat is separate from this no-key policy flow.
 
-Open [Task Desk](http://localhost:5173) and [Traceguard Desk](http://localhost:5174). Run `npm run build` from `web-demo` to build both sites.
+## Verification
 
-## Try the demo
+From web-demo run node --experimental-strip-types --test scripts/gate.test.mjs. Run npm run build to type-check and bundle both sites. With the two sites running, Chrome installed and Python Playwright available, run python scripts/check_flow.py. It checks five cases and writes screenshots alongside the script. For an alternate build, set VITE_PEER_ORIGIN on the Task Desk build and VITE_TASK_ORIGIN on the Traceguard Desk build. Set TASK_URL and PEER_URL for the browser test. Deployment manifests, peer links and allowed origins also need the deployment URLs before public release.
 
-1. **Local policy.** Choose a recipient and evidence scenario, prepare a proposal, and run the local checks. Only a fresh allow result followed by final confirmation can update demo state and create a receipt.
-2. **Peer chat.** In Task Desk’s **AI model settings**, configure a hosted provider and a model that supports tool calling. Prepare a proposal with missing evidence, copy its JSON packet, and paste it into Task Desk chat. Ask Traceguard to explain the missing evidence, then respond to the peer consent prompt.
-
-The policy demo needs no model or API key. A hosted provider runs peer chat without downloading or running model weights on your machine.
-
-All files, recipients, and events are synthetic. Peer replies are advisory, and the local policy gate controls execution. The production builds and browser consent flow were verified with the built-in mock. Live-provider behavior remains unverified.
-
-The checked-in peer URL targets localhost. Before deploying, update the peer URL and allowed origin, then regenerate the network files.
+The demo uses synthetic fixtures. A receipt records local execution. Source labels and hashes rely on the controlled browser fixture. The fixture does not establish contractor roster freshness or production detector effectiveness.

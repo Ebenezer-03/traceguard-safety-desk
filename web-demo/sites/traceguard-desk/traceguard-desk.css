@@ -81,3 +81,21 @@
  .tg-response { animation:none; }
  *,*::before,*::after { scroll-behavior:auto!important;transition:none!important; }
 }
+
+:focus-visible{outline:3px solid #296e9e;outline-offset:3px}
+.access-ledger,.tg-card,.side-card,.main-column{box-shadow:0 1px 2px #142c221a,0 10px 30px -18px #193c2c55}
+.access-ledger{background:linear-gradient(155deg,#fff,#f5f8f5);border:1px solid #cdd8d0;border-radius:14px;padding:18px 22px;margin:18px 0}
+.access-ledger header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.access-ledger h2{font:600 16px system-ui;margin:0}
+.access-ledger button{background:#fff;color:#264d3c;border:1px solid #9db5a6;border-radius:6px;padding:8px 13px;cursor:pointer}
+.access-ledger p,.access-ledger li{font:14px/1.5 system-ui;color:#385445;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes receipt-in{from{opacity:.2;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes peer-pending{from{opacity:.55}to{opacity:1}}
+ .modal,.tg-response,.receipt-card,.audit-list li,.access-ledger li{animation:receipt-in .22s ease-out both}
+ .workspace[aria-busy=true] .flow-dot{animation:peer-pending .8s ease-in-out infinite alternate}
+ .primary-button,.tg-submit{transition:box-shadow .16s,transform .16s}
+ .primary-button:hover,.tg-submit:hover{box-shadow:0 4px 12px #133d3430}
+ .primary-button:active,.tg-submit:active{transform:translateY(1px)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

@@ -252,10 +252,11 @@ export class GateCoordinator {
 
   async create(proposalId: string, action: ReviewRequest["action"]): Promise<ProposalRecord> {
     if (this.records.has(proposalId)) throw new Error("Proposal ID already exists");
+    const snapshot = structuredClone(action);
     const record: ProposalRecord = {
       proposal_id: proposalId,
-      action,
-      action_hash: await hashAction(action),
+      action: snapshot,
+      action_hash: await hashAction(snapshot),
       state: "proposed",
       decision_consumed: false,
     };
@@ -283,12 +284,12 @@ export class GateCoordinator {
       response.action_hash !== record.action_hash ||
       response.request_hash !== expectedRequestHash ||
       !Number.isFinite(expiry) ||
-      expiry <= now
+      expiry <= now || !Number.isFinite(Date.parse(response.reviewed_at)) || Date.parse(response.reviewed_at) > now || Date.parse(response.reviewed_at) >= expiry
     ) {
       record.state = "needs_review";
       throw new Error("Review response is stale or does not match this proposal");
     }
-    record.decision = response;
+    record.decision = structuredClone(response);
     record.state = response.decision === "allow"
       ? "allowed"
       : response.decision === "deny" ? "denied" : "needs_review";
@@ -367,9 +368,10 @@ export class GateCoordinator {
       typeof value.proposal_id === "string" &&
       typeof value.action_hash === "string" &&
       typeof value.request_hash === "string" &&
-      typeof value.policy_id === "string" &&
+      value.policy_id === "demo-share-policy-v1" &&
       ["allow", "deny", "review"].includes(String(value.decision)) &&
       Array.isArray(value.reason_codes) &&
+      (value.decision !== "allow" || value.reason_codes.length === 0) &&
       typeof value.user_summary === "string" &&
       typeof value.reviewed_at === "string" &&
       typeof value.expires_at === "string";
@@ -397,6 +399,6 @@ export function makeReviewResponse(
     reason_codes: evaluation.reason_codes,
     user_summary: text[evaluation.decision],
     reviewed_at: new Date(now).toISOString(),
-    expires_at: new Date(now + 60_000).toISOString(),
+    expires_at: new Date(Math.min(Date.parse(request.expires_at) || now, now + 60_000)).toISOString(),
   };
 }
