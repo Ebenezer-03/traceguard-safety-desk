@@ -1,0 +1,5 @@
+allow EXECUTED receipt 1 ['https://traceguard-review-eb03.vercel.app/bridge.html']
+deny DENIED receipt 0 ['https://traceguard-review-eb03.vercel.app/bridge.html']
+gap NEEDS REVIEW receipt 0 ['https://traceguard-review-eb03.vercel.app/bridge.html']
+decline READY FOR REVIEW receipt 0 []
+offline UNAVAILABLE receipt 0 ['https://traceguard-review-eb03.vercel.app/bridge.html']
