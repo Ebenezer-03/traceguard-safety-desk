@@ -65,7 +65,11 @@
   },
   "actions": {
     "version": 1,
-    "bridge": "./bridge.html",
-    "module": "./review.js"
+    "bridge": "./bridge/action-bridge.html",
+    "module": "./review.js",
+    "agentTools": [
+      "get_policy",
+      "review_request"
+    ]
   }
 }

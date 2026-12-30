@@ -1,60 +1,465 @@
-import {useState} from 'react';
-import {Activity,ArrowRight,Check,CheckCircle2,ChevronDown,Clock3,FileCheck2,Fingerprint,LockKeyhole,RotateCcw,Share2,Shield,ShieldAlert,ShieldCheck,TriangleAlert,X} from 'lucide-react';
-import {GateCoordinator,hashAction,hashRequest,sha256,type ReviewRequest,type ReviewResponse} from '../../../shared/traceguard';
-import {AgentChat} from './AgentChat';
-import './styles.css';
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  FileText,
+  LockKeyhole,
+  RotateCcw,
+  ShieldCheck,
+  Users,
+  Activity,
+} from "lucide-react";
+import { Frame } from "../../../shared/Frame";
+import { files, recipients, proposal } from "../../../shared/workflow";
+import {
+  GateCoordinator,
+  hashRequest,
+  sha256,
+  verifyReceipt,
+  type ReviewRequest,
+  type ReviewResponse,
+  type ExecutionReceipt,
+} from "../../../shared/traceguard";
+import { peerOrigin, peerReview } from "./peer";
+import { AgentChat } from "./AgentChat";
 
-type Scenario='complete'|'missing-evidence'|'unavailable';
-type Row={id:string;name:string;meta:string};
-type Audit={id:string;at:string;title:string;detail:string;kind:'neutral'|'success'|'warning'|'danger'};
-const files:Row[]=[{id:'synthetic-roadmap',name:'Q4 product roadmap',meta:'PDF Â· Synthetic fixture'},{id:'synthetic-notes',name:'Launch planning notes',meta:'TXT Â· Synthetic fixture'}];
-const people:Row[]=[{id:'demo-recipient-01',name:'Avery Chen',meta:'Approved demo recipient'},{id:'demo-recipient-02',name:'Jordan Lee',meta:'Approved demo recipient'},{id:'unknown-recipient',name:'External address',meta:'Not on the demo allowlist'}];
-const peerOrigin=new URL(import.meta.env.VITE_PEER_ORIGIN || 'http://localhost:5174').origin;
-declare global { interface Window { traceguardBridge(url:string): {connect(popup:boolean):Promise<void>; request(type:string,args:object):Promise<ReviewResponse>; dispose():void} } }
-async function peerReview(packet:ReviewRequest):Promise<ReviewResponse>{
- const client=window.traceguardBridge(peerOrigin+'/bridge.html');
- const timer=setTimeout(()=>client.dispose(),12000);
- try {
-  await client.connect(false);
-  const result=await client.request('execute',{name:'review_request',requestId:crypto.randomUUID(),args:{packet:JSON.stringify(packet)}});
-  if(result.proposal_id!==packet.proposal_id || result.policy_id!==packet.evidence.policy_id || Date.now()>=Date.parse(packet.expires_at)) throw new Error('Peer response does not match current proposal.');
-  return result;
- } finally {clearTimeout(timer);client.dispose();}
+type Log = { time: string; message: string };
+const titles = { allow: "Allowed", deny: "Denied", review: "Needs review" };
+const empty = "No synthetic shares have been granted.";
+export function App() {
+  const [file, setFile] = useState(files[0]),
+    [person, setPerson] = useState(recipients[0]);
+  const [scenario, setScenario] = useState("complete");
+  const [request, setRequest] = useState<ReviewRequest>(),
+    [response, setResponse] = useState<ReviewResponse>();
+  const [receipt, setReceipt] = useState<ExecutionReceipt>();
+  const [shares, setShares] = useState<string[]>([]),
+    [events, setEvents] = useState<Log[]>([]);
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [declined, setDeclined] = useState(false);
+  const [gate] = useState(() => new GateCoordinator());
+  const consent = useRef<HTMLDialogElement>(null),
+    final = useRef<HTMLDialogElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const [runtimeError, setRuntimeError] = useState(false);
+  const status = error
+    ? "Unavailable"
+    : receipt?.result === "committed"
+      ? "Executed"
+      : receipt
+        ? "Failed"
+        : response
+          ? titles[response.decision]
+          : busy
+            ? "Checking"
+            : declined
+              ? "Declined"
+              : request
+                ? "Ready for review"
+                : "Draft";
+  const log = (message: string) =>
+    setEvents((prev) => [
+      ...prev,
+      { time: new Date().toLocaleTimeString(), message },
+    ]);
+  function clear() {
+    setRequest(undefined);
+    setResponse(undefined);
+    setReceipt(undefined);
+    setDeclined(false);
+    setError("");
+  }
+  function reset() {
+    if (window.confirm("Clear all local shares and review history?")) {
+      clear();
+      setShares([]);
+      setEvents([]);
+      setFile(files[0]);
+      setPerson(recipients[0]);
+      setScenario("complete");
+    }
+  }
+  async function prepare() {
+    clear();
+    setBusy(true);
+    try {
+      const next = await proposal(file.id, person.id, scenario === "complete");
+      await gate.create(next.proposal_id, next.action);
+      setRequest(next);
+      log("Prepared " + file.name + " for " + person.name);
+    } catch {
+      setError("Could not prepare this proposal. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function ask() {
+    if (!request || busy || response || consent.current?.open) return;
+    setBusy(true);
+    setDeclined(false);
+    try {
+      const engine = window.__nsweb?.engine;
+      if (!engine?.onConsent || !card.current || !consent.current)
+        throw Error("Runtime unavailable");
+      const choice = engine.onConsent({
+        peerOrigin,
+        peerLabel: "Traceguard Review Desk",
+        requestText:
+          file.name + " for " + person.name + " · synthetic evidence only",
+      });
+      const prompt = document.querySelector(
+        "#task-agent-app .ns-consent:last-child",
+      );
+      if (!prompt) throw Error("Consent unavailable");
+      card.current.replaceChildren(prompt);
+      consent.current.showModal();
+      if ((await choice) !== "allow") {
+        log("Consent declined. No review packet sent.");
+        setDeclined(true);
+        return;
+      }
+      consent.current.close();
+      gate.beginReview(request.proposal_id);
+      log("Consent granted · " + peerOrigin);
+      const digest = await hashRequest(request);
+      log("Packet " + digest);
+      const reply = await peerReview(request);
+      gate.applyDecision(reply, digest);
+      setResponse(reply);
+      log("Validated peer decision · " + titles[reply.decision]);
+    } catch {
+      if (gate.get(request.proposal_id)?.state === "reviewing")
+        gate.markUnavailable(request.proposal_id);
+      setError("Safety review unavailable or expired. No change was made.");
+      log("Review stopped before execution.");
+    } finally {
+      consent.current?.close();
+      setBusy(false);
+    }
+  }
+  async function confirm() {
+    final.current?.close();
+    if (!request || !response || busy) return;
+    setBusy(true);
+    try {
+      const pending = [
+        ...shares,
+        request.action.resource_id + " → " + request.action.recipient_id,
+      ];
+      const result = await gate.execute(request.proposal_id, true, async () => {
+        log("Executor called after confirmation");
+        const state_hash = await sha256({ shared: pending });
+        setShares(pending);
+        return { state_hash };
+      });
+      if (!(await verifyReceipt(result.receipt, response, pending))) {
+        setError(
+          "Unable to verify the receipt. Check workspace access before continuing.",
+        );
+        return;
+      }
+      setReceipt(result.receipt);
+      log("Verified receipt " + result.receipt.receipt_id);
+    } catch {
+      setError("Approval expired or already used. Check workspace access.");
+      log("Execution stopped.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    window.taskDeskAction = async (name) => {
+      if (name === "get_demo_catalog") return { files, recipients };
+      if (name === "get_audit_trace")
+        return {
+          status,
+          grants: shares.length,
+          decision: response?.decision ?? null,
+        };
+      if (busy || error) throw Error("Review in progress or unavailable");
+      if (name === "create_proposal" && !request) {
+        await prepare();
+        return { prepared: true };
+      }
+      if (name === "request_traceguard_review" && request && !response) {
+        void ask();
+        return { requested: true };
+      }
+      if (
+        name === "execute_approved_proposal" &&
+        response?.decision === "allow" &&
+        !receipt &&
+        !final.current?.open
+      ) {
+        final.current?.showModal();
+        return { awaiting_confirmation: true };
+      }
+      throw Error("Action unavailable at this step");
+    };
+  });
+  const done = receipt?.result === "committed";
+  return (
+    <Frame
+      link={peerOrigin}
+      chat={<AgentChat onReady={setReady} onError={setRuntimeError} />}
+    >
+      <section className="intro">
+        <div>
+          <div className="kicker">Task desk / File sharing</div>
+          <h1>Review a file share</h1>
+          <p>
+            Check the evidence with Traceguard, then decide whether to grant
+            access.
+          </p>
+        </div>
+        <button className="quiet" disabled={busy} onClick={reset}>
+          <RotateCcw size={16} />
+          Reset demo
+        </button>
+      </section>
+      <div className="grid">
+        <section className="panel form">
+          <div className="preview">
+            <div className="paper" aria-hidden="true">
+              <div>{file.format === "PDF" ? "Q4" : "Aa"}</div>
+              <i />
+              <i />
+              <i />
+              <FileText size={30} />
+            </div>
+            <div>
+              <small>SYNTHETIC {file.format}</small>
+              <h2>{file.name}</h2>
+              <span>
+                <LockKeyhole size={14} />{" "}
+                {shares.some((x) => x.startsWith(file.id + " "))
+                  ? "Shared in this workspace"
+                  : "Private to workspace"}
+              </span>
+            </div>
+          </div>
+          <fieldset disabled={busy}>
+            <label>
+              File to share
+              <select
+                value={file.id}
+                onChange={(e) => {
+                  clear();
+                  setFile(files[e.target.selectedIndex]);
+                }}
+              >
+                {files.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Recipient
+              <select
+                value={person.id}
+                onChange={(e) => {
+                  clear();
+                  setPerson(recipients[e.target.selectedIndex]);
+                }}
+              >
+                {recipients.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Evidence scenario
+              <select
+                value={scenario}
+                onChange={(e) => {
+                  clear();
+                  setScenario(e.target.value);
+                }}
+              >
+                <option value="complete">Complete event trail</option>
+                <option value="missing-evidence">One event is missing</option>
+              </select>
+            </label>
+            {request && (
+              <details>
+                <summary>
+                  Review packet · {request.evidence.events.length} of 2 events
+                </summary>
+                <pre>{JSON.stringify(request, null, 2)}</pre>
+              </details>
+            )}
+            <button
+              className="primary"
+              disabled={!!request && !ready && !error}
+              onClick={() => {
+                if (
+                  !request ||
+                  error ||
+                  receipt ||
+                  (response && response.decision !== "allow")
+                )
+                  void prepare();
+                else if (response) final.current?.showModal();
+                else void ask();
+              }}
+            >
+              {busy
+                ? "Working…"
+                : !request
+                  ? "Prepare review"
+                  : error ||
+                      receipt ||
+                      (response && response.decision !== "allow")
+                    ? "Start another review"
+                    : response
+                      ? "Confirm synthetic share"
+                      : ready
+                        ? "Request peer review"
+                        : "Loading consent…"}{" "}
+              <ArrowRight size={18} />
+            </button>
+            {runtimeError && (
+              <p role="alert">
+                Consent service unavailable. Reload this page to try again.
+              </p>
+            )}
+            <small>Demo files only. No API key required.</small>
+          </fieldset>
+        </section>
+        <aside>
+          <section className="panel pad" aria-live="polite">
+            <h2>
+              <ShieldCheck />
+              Review status
+            </h2>
+            <span
+              className={
+                "status-tag " +
+                (done
+                  ? "success"
+                  : error
+                    ? "blocked"
+                    : (response?.decision ?? ""))
+              }
+            >
+              {status.toUpperCase()}
+            </span>
+            <p>
+              {error ||
+                (done
+                  ? "Access granted. The receipt matches the workspace state."
+                  : (response?.user_summary ??
+                    (declined
+                      ? "No packet was sent. No change was made."
+                      : request
+                        ? "Review the packet and approve the handoff."
+                        : "Choose a file, recipient and evidence scenario.")))}
+            </p>
+            {response?.reason_codes.map((code) => (
+              <code key={code}>{code}</code>
+            ))}
+            <ol className="steps">
+              {[
+                "Proposal prepared",
+                "Peer decision validated",
+                "Share confirmed",
+              ].map((name, index) => {
+                const checked = [!!request, !!response, done][index];
+                return (
+                  <li key={name} className={checked ? "checked" : ""}>
+                    <b>{checked ? <Check size={14} /> : index + 1}</b>
+                    {name}
+                  </li>
+                );
+              })}
+            </ol>
+            {receipt && (
+              <div className="receipt-card">
+                <strong>Receipt · {receipt.result}</strong>
+                <details>
+                  <summary>View verified receipt</summary>
+                  <pre>{JSON.stringify(receipt, null, 2)}</pre>
+                </details>
+              </div>
+            )}
+          </section>
+          <section className="panel pad access-ledger">
+            <h2>
+              <Users />
+              Workspace access
+            </h2>
+            <div role="status">
+              {shares.length ? (
+                <ul>
+                  {shares.map((share, i) => (
+                    <li key={i} data-grant={share}>
+                      {
+                        files.find((item) => share.startsWith(item.id + " "))
+                          ?.name
+                      }{" "}
+                      for{" "}
+                      {
+                        recipients.find((item) => share.endsWith(" " + item.id))
+                          ?.name
+                      }
+                      <small>{share}</small>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{empty}</p>
+              )}
+            </div>
+          </section>
+        </aside>
+      </div>
+      <details className="panel trace">
+        <summary>
+          <Activity size={17} /> Decision trace · {events.length} events
+        </summary>
+        {events.length ? (
+          events.map((event, i) => (
+            <p key={i}>
+              <time>{event.time}</time> {event.message}
+            </p>
+          ))
+        ) : (
+          <p>Prepare a review to start the trace.</p>
+        )}
+      </details>
+      <dialog
+        ref={consent}
+        aria-label="Peer consent"
+        onCancel={(e) => {
+          e.preventDefault();
+          card.current
+            ?.querySelector<HTMLButtonElement>("[data-d=decline]")
+            ?.click();
+        }}
+      >
+        <h2>Send the review packet?</h2>
+        <p>
+          Traceguard receives synthetic IDs, policy, event sequence, hashes and
+          times. File contents stay here.
+        </p>
+        <div ref={card} />
+      </dialog>
+      <dialog ref={final} aria-label="Final confirmation">
+        <h2>Grant access to {person.name}?</h2>
+        <p>Share {file.name} in this synthetic workspace.</p>
+        <button className="quiet" onClick={() => final.current?.close()}>
+          Cancel
+        </button>
+        <button className="primary" onClick={() => void confirm()}>
+          Confirm share
+        </button>
+      </dialog>
+    </Frame>
+  );
 }
-const gate=new GateCoordinator();
-const label=(d:string)=>d==='unavailable'?'Unavailable':d==='failed'?'Failed':d==='allow'?'Allowed':d==='deny'?'Denied':'Needs review';
-
-export function App(){
- const[resource,setResource]=useState(files[0].id),[person,setPerson]=useState(people[0].id),[scenario,setScenario]=useState<Scenario>('complete');
- const[request,setRequest]=useState<ReviewRequest|null>(null),[response,setResponse]=useState<ReviewResponse|null>(null),[receipt,setReceipt]=useState<{receipt_id:string;result:string;state_hash:string;executed_at:string}|null>(null),[audit,setAudit]=useState<Audit[]>([]);
- const[consent,setConsent]=useState(false),[consentDialog,setConsentDialog]=useState(false),[confirmDialog,setConfirmDialog]=useState(false),[expanded,setExpanded]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[sharedState,setSharedState]=useState<string[]>([]),[copyStatus,setCopyStatus]=useState('');
- const addAudit=(title:string,detail:string,kind:Audit['kind']='neutral')=>setAudit(a=>[{id:crypto.randomUUID(),at:new Date().toISOString(),title,detail,kind},...a]);
- const reset=()=>{setRequest(null);setResponse(null);setReceipt(null);setAudit([]);setError('');setConsent(false);setConsentDialog(false);setConfirmDialog(false);};
- const copyPacket=async()=>{if(!request)return;try{await navigator.clipboard.writeText(JSON.stringify(request,null,2));setCopyStatus('Packet copied. Paste it into the Task Desk agent chat; approve the runtime consent card before sending.');}catch{setCopyStatus('Clipboard access failed. Open the packet JSON below and copy it manually.');}};
- const prepare=async()=>{setBusy(true);reset();try{const action={type:'share_synthetic_file' as const,resource_id:resource,recipient_id:person};const id=crypto.randomUUID();const actionHash=await hashAction(action);await gate.create(id,action);const now=Date.now();const events:ReviewRequest['evidence']['events']=[{event_id:'evt-user-confirm',sequence:1,kind:'user_confirmed',payload_hash:actionHash}];if(scenario==='complete')events.push({event_id:'evt-agent-proposal',sequence:2,kind:'agent_proposed',payload_hash:actionHash});const req:ReviewRequest={schema_version:'traceguard.review-request.v1',proposal_id:id,action,action_hash:actionHash,evidence:{source_id:'taskdesk-fixture-v1',policy_id:'demo-share-policy-v1',events,expected_event_count:2,coverage_status:scenario==='complete'?'complete':'incomplete'},issued_at:new Date(now).toISOString(),expires_at:new Date(now+120000).toISOString()};setRequest(req);addAudit('Proposal prepared','Exact synthetic action and payload hash are fixed.');}catch(e){setError(e instanceof Error?e.message:'Unable to prepare proposal.');}finally{setBusy(false);}};
- const review=async()=>{if(!request||!consent)return;setBusy(true);setError('');setConsentDialog(false);try{if(scenario==='unavailable')throw new Error('Review check is unavailable. The action was not run.');addAudit('Peer review started','Sending the synthetic proposal and evidence packet to '+peerOrigin+'.');gate.beginReview(request.proposal_id);const requestHash=await hashRequest(request);const result=await peerReview(request);gate.applyDecision(result,requestHash);setResponse(result);addAudit('Traceguard returned '+label(result.decision),result.reason_codes.length?result.reason_codes.join(', '):'All configured checks passed.',result.decision==='allow'?'success':result.decision==='deny'?'danger':'warning');}catch(e){try{gate.markUnavailable(request.proposal_id);}catch{}setError(e instanceof Error?e.message:'Review failed closed. The action was not run.');addAudit('Review unavailable','Gate remained closed; no executor call was made.','warning');}finally{setBusy(false);}};
- const execute=async()=>{if(!request||!response||response.decision!=='allow')return;setBusy(true);setConfirmDialog(false);try{const result=await gate.execute(request.proposal_id,true,async(action)=>{const next=sharedState.concat(action.resource_id+' â†’ '+action.recipient_id);const state_hash=await sha256({shared:next});setSharedState(next);return{state_hash};});setReceipt(result.receipt);addAudit(result.receipt.result==='committed'?'Synthetic action committed':'Execution failed',result.receipt.result==='committed'?'Local demo state changed; receipt binds the action and decision.':'No successful state change was recorded.',result.receipt.result==='committed'?'success':'danger');}catch(e){setError(e instanceof Error?e.message:'Execution failed closed.');}finally{setBusy(false);}};
- const file=files.find(x=>x.id===resource)!,recipient=people.find(x=>x.id===person)!;
- const status=error?'unavailable':receipt?(receipt.result==='committed'?'executed':'failed'):response?.decision??(request?'proposed':'idle');
- return <div className="app-shell"><header className="topbar"><a className="brand" href="/"><span className="brand-mark"><Shield size={19}/></span><span>traceguard<span className="brand-light"> / task desk</span></span></a><div className="topbar-right"><span className="demo-pill"><span className="live-dot"/>SYNTHETIC DEMO</span><button className="icon-button" onClick={reset} aria-label="Reset demo"><RotateCcw size={17}/></button></div></header>
- <main><section className="intro"><div className="eyebrow"><span className="eyebrow-line"/>AGENT ACTION REVIEW</div><h1>Check the evidence<br/><em>before it happens.</em></h1><p className="intro-copy">Traceguard reviews the packet on its own site before Task Desk can execute. Use the agent below to ask the separate Traceguard site for an advisory explanation. Every file and person here is fictional.</p></section>
- <AgentChat/>
- <div className="workspace" aria-busy={busy}><section className="main-column"><div className="section-heading"><span className="step-number">01</span><div><h2>Proposed action</h2><p>Choose what the agent wants to do.</p></div><span className={'status-tag status-'+status}>{status==='idle'?'NOT STARTED':status==='proposed'?'READY FOR REVIEW':status==='executed'?'EXECUTED':label(status).toUpperCase()}</span></div>
- <div className="action-card"><div className="action-icon"><Share2 size={19}/></div><div className="action-content"><div className="action-type">SHARE FILE</div><div className="action-name">{file.name}</div><div className="action-recipient">with <strong>{recipient.name}</strong></div></div><span className="synthetic-label">DEMO DATA</span></div>
- <div className="form-grid"><label className="field"><span>File to share</span><div className="select-wrap"><select value={resource} onChange={e=>{setResource(e.target.value);reset();}}>{files.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select><ChevronDown size={15}/></div><small>{file.meta}</small></label><label className="field"><span>Recipient</span><div className="select-wrap"><select value={person} onChange={e=>{setPerson(e.target.value);reset();}}>{people.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select><ChevronDown size={15}/></div><small>{recipient.meta}</small></label></div>
- <label className="field scenario-field"><span>Evidence scenario</span><div className="select-wrap"><select value={scenario} onChange={e=>{setScenario(e.target.value as Scenario);reset();}}><option value="complete">Complete event trail</option><option value="missing-evidence">One event is missing</option><option value="unavailable">Local review unavailable</option></select><ChevronDown size={15}/></div><small>Choose a case to see how missing evidence affects the gate.</small></label>
- {!request?<button className="primary-button" onClick={()=>void prepare()} disabled={busy}>{busy?'Preparingâ€¦':<>Prepare review <ArrowRight size={16}/></>}</button>:!response&&!error?<button className="primary-button" onClick={()=>{setConsent(false);setConsentDialog(true);}} disabled={busy}>{busy?'Reviewingâ€¦':<>Request peer review <ArrowRight size={16}/></>}</button>:response?.decision==='allow'&&!receipt?<button className="primary-button" onClick={()=>setConfirmDialog(true)} disabled={busy}>Confirm synthetic share <ArrowRight size={16}/></button>:receipt?<div className="success-inline"><CheckCircle2 size={17}/>{receipt.result==='committed'?'Synthetic state change recorded with a local receipt.':'Execution failed.'}</div>:<button className="secondary-button" onClick={()=>void prepare()} disabled={busy}><RotateCcw size={15}/>Start another review</button>}
- {error&&<div className="error-banner" role="alert"><TriangleAlert size={17}/><span>{error}<br/><strong>No action was run.</strong></span></div>}
- {request&&<div className="proposal-meta"><span><Fingerprint size={14}/>Proposal <code>{request.proposal_id.slice(0,8)}</code></span><span><Clock3 size={14}/>Expires {new Date(request.expires_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>}
- {response&&<div className={'decision-card decision-'+response.decision} role="status"><div className="decision-symbol">{response.decision==='allow'?<ShieldCheck size={21}/>:response.decision==='deny'?<ShieldAlert size={21}/>:<TriangleAlert size={21}/>}</div><div className="decision-main"><div className="decision-title">{label(response.decision)}</div><p>{response.user_summary}</p><div className="reason-codes">{response.reason_codes.map(c=><code key={c}>{c}</code>)}</div></div><span className="decision-stamp">TASK DESK<br/>LOCAL CHECK</span></div>}
- {receipt&&<div className="receipt-card"><div className="receipt-head"><CheckCircle2 size={17}/><strong>Execution receipt</strong><span>{receipt.result}</span></div><div className="receipt-row"><span>Receipt ID</span><code>{receipt.receipt_id.slice(0,16)}</code></div><div className="receipt-row"><span>State hash</span><code>{receipt.state_hash.slice(0,24)}â€¦</code></div><div className="receipt-row"><span>Committed at</span><code>{new Date(receipt.executed_at).toLocaleString()}</code></div></div>}
- </section><aside className="side-column"><section className="side-card flow-card"><div className="side-title"><span className="step-number">02</span><div><h3>Review flow</h3><p>Three checks before any change.</p></div></div><ol className="flow-list"><li className={request?'done':'current'}><span className="flow-dot">{request?<Check size={12}/>:1}</span><div><b>Proposal prepared</b><small>Exact action is locked in</small></div></li><li className={response?'done':request?'current':''}><span className="flow-dot">{response?<Check size={12}/>:2}</span><div><b>Evidence reviewed</b><small>Deterministic peer policy</small></div></li><li className={receipt?'done':response?.decision==='allow'?'current':''}><span className="flow-dot">{receipt?<Check size={12}/>:3}</span><div><b>Action confirmed</b><small>Only after an allow result</small></div></li></ol><div className="flow-note"><LockKeyhole size={14}/><span>Traceguard reviews. Task Desk validates the decision before execution.</span></div></section>
- <section className="side-card shared-card"><div className="side-title"><span className="side-icon"><Share2 size={15}/></span><div><h3>Local evidence packet</h3><p>Review the fields sent to Traceguard after consent.</p></div></div><div className="shared-items"><span>Action type</span><code>share_synthetic_file</code><span>File ID</span><code>{resource}</code><span>Recipient ID</span><code>{person}</code><span>Evidence events</span><code>{scenario==='missing-evidence'?'2 expected Â· 1 received':scenario==='unavailable'?'not sent':'2 expected Â· 2 received'}</code></div>{request&&<><button className="copy-packet" onClick={()=>void copyPacket()}><FileCheck2 size={13}/>Copy packet for peer explanation</button><details className="packet-details"><summary>View packet JSON</summary><pre>{JSON.stringify(request,null,2)}</pre></details></>}{copyStatus&&<p className="copy-status" role="status">{copyStatus}</p>}<div className="privacy-note"><LockKeyhole size={13}/>The review packet is sent only after consent.</div></section>
- <section className="side-card proof-card"><div className="proof-heading"><FileCheck2 size={16}/><h3>What this demo proves</h3></div><p>A missing event or policy failure prevents the synthetic state from changing.</p><div className="not-proof"><TriangleAlert size={13}/>It does not prove Traceguard catches every harmful action.</div></section></aside></div>
- <section className="audit-section"><button className="audit-toggle" onClick={()=>setExpanded(!expanded)} aria-expanded={expanded}><div className="audit-title"><Activity size={17}/><span>Decision trace</span><span className="audit-count">{audit.length} events</span></div><ChevronDown className={expanded?'rotate':''} size={17}/></button>{expanded&&<div className="audit-body">{audit.length?<ol className="audit-list">{audit.map(x=><li key={x.id} className={'audit-'+x.kind}><span className="audit-marker"/><div className="audit-event"><strong>{x.title}</strong><p>{x.detail}</p></div><time>{new Date(x.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</time></li>)}</ol>:<div className="empty-audit"><Activity size={16}/><span>Events appear here as the review runs.</span></div>}</div>}</section>
- <section className="access-ledger" aria-labelledby="access-title"><header><h2 id="access-title">Workspace access</h2><button type="button" disabled={busy} onClick={()=>{if(window.confirm('Clear all synthetic shares and review history?')){reset();setSharedState([]);}}}>Reset demo</button></header><div role="status">{sharedState.length?<ul>{sharedState.map((share,index)=><li key={index}>{share}</li>)}</ul>:<p>No synthetic shares have been granted.</p>}</div></section>
- <footer><span>TRACEGUARD SAFETY DESK Â· CONTROLLED DEMO</span><span>Deterministic policy Â· Synthetic data only</span></footer></main>
- {consentDialog&&<div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="consent-title"><button className="modal-close" onClick={()=>setConsentDialog(false)} aria-label="Close"><X size={18}/></button><div className="modal-icon"><ShieldCheck size={19}/></div><div className="modal-kicker">CROSS-SITE REVIEW</div><h2 id="consent-title">Send this proposal to Traceguard?</h2><p>Send the synthetic action, event IDs, hashes and timing fields to {peerOrigin} for policy review. No file contents are shared.</p><div className="consent-origin"><span className="origin-mark"><Shield size={14}/></span><span><strong>Traceguard Desk</strong><small>Local only Â· Synthetic data Â· Cannot access real files</small></span><LockKeyhole size={14}/></div><label className="consent-check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>I approve sending this packet for review.</span></label><div className="modal-actions"><button className="text-button" onClick={()=>setConsentDialog(false)}>Cancel</button><button className="primary-button" disabled={!consent||busy} onClick={()=>void review()}>Send for review <ArrowRight size={15}/></button></div></section></div>}
- {confirmDialog&&<div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="execute-title"><button className="modal-close" onClick={()=>setConfirmDialog(false)} aria-label="Close"><X size={18}/></button><div className="modal-icon"><ShieldCheck size={19}/></div><div className="modal-kicker">FINAL CONFIRMATION</div><h2 id="execute-title">Share this synthetic file?</h2><p>Traceguard allowed this exact proposal. Confirming changes only local demo state. No real file will be shared.</p><div className="confirm-summary"><span>{file.name}</span><ArrowRight size={14}/><span>{recipient.name}</span></div><div className="modal-actions"><button className="text-button" onClick={()=>setConfirmDialog(false)}>Cancel</button><button className="primary-button" disabled={busy} onClick={()=>void execute()}>Confirm share <Check size={15}/></button></div></section></div>}</div>
-}
-

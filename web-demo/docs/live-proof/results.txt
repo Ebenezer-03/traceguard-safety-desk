@@ -1,5 +1,12 @@
-allow EXECUTED receipt 1 ['https://traceguard-review-eb03.vercel.app/bridge.html']
-deny DENIED receipt 0 ['https://traceguard-review-eb03.vercel.app/bridge.html']
-gap NEEDS REVIEW receipt 0 ['https://traceguard-review-eb03.vercel.app/bridge.html']
-decline READY FOR REVIEW receipt 0 []
-offline UNAVAILABLE receipt 0 ['https://traceguard-review-eb03.vercel.app/bridge.html']
+Browser 159.0.8154.113 https://traceguard-task-eb03.vercel.app https://traceguard-review-eb03.vercel.app/bridge/action-bridge.html
+allow EXECUTED grants 1 receipts 1 bridge requests 1
+deny DENIED grants 0 receipts 0 bridge requests 1
+gap NEEDS REVIEW grants 0 receipts 0 bridge requests 1
+decline DECLINED grants 0 receipts 0 bridge requests 0
+offline UNAVAILABLE grants 0 receipts 0 bridge requests 1
+malformed UNAVAILABLE grants 0 receipts 0 bridge requests 1
+timeout UNAVAILABLE grants 0 receipts 0 bridge requests 1
+mobile EXECUTED grants 1 receipts 1 bridge requests 1
+keyboard EXECUTED grants 1 receipts 1 bridge requests 1
+keyboard reset PASS
+Standalone peer example PASS

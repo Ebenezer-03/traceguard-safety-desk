@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import "../traceguard-desk.css";
+
 
 export function AgentChat() {
   const [status, setStatus] = useState("Loading the browser agent…");

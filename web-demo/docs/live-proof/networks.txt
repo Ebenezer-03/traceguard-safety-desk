@@ -1,0 +1,70 @@
+Network: task_desk
+Front agent: task_desk_front
+Agents: 1
+Toolbox agents for website actions: 2, 2 of them added by this build for names agents list
+  - task_desk_front: 1650 instruction chars (+1612 CRUSE context added by the runtime); tools: [website_get_demo_catalog, website_get_audit_trace, https://traceguard-review-eb03.vercel.app/traceguard_desk]
+  - website_get_demo_catalog: toolbox agent for the website action get_demo_catalog (added)
+  - website_get_audit_trace: toolbox agent for the website action get_audit_trace (added)
+Website tools: each agent gets only the toolbox agents in its tools. On this site's page, it gets those the page registers as local-only. Called from another site, it gets none, because no bridge shares actions.
+Added to every agent by the runtime: render_cruse
+Bridge: bridge/action-bridge.html (shares no actions)
+Partner tools: traceguard_desk -> https://traceguard-review-eb03.vercel.app/traceguard_desk ("Traceguard Safety Desk")
+OK: wrote these files:
+  - sites/task-desk/dist/task_desk.network.json
+  - sites\task-desk\dist\agent-mcp.json
+  - sites\task-desk\dist\.well-known\nsdeploy.json
+  - sites\task-desk\dist\.well-known\nsdeploy-agent.json
+  - sites\task-desk\dist\bridge\action-bridge.html
+  - sites\task-desk\dist\bridge\agent-manifest.json
+Network: task_desk
+Front agent: task_desk_front
+Agents: 1
+Toolbox agents for website actions: 2, 2 of them added by this build for names agents list
+  - task_desk_front: 1650 instruction chars (+1612 CRUSE context added by the runtime); tools: [website_get_demo_catalog, website_get_audit_trace, https://traceguard-review-eb03.vercel.app/traceguard_desk]
+  - website_get_demo_catalog: toolbox agent for the website action get_demo_catalog (added)
+  - website_get_audit_trace: toolbox agent for the website action get_audit_trace (added)
+Website tools: each agent gets only the toolbox agents in its tools. On this site's page, it gets those the page registers as local-only. Called from another site, it gets none, because no bridge shares actions.
+Added to every agent by the runtime: render_cruse
+Bridge: bridge/action-bridge.html (shares no actions)
+Partner tools: traceguard_desk -> https://traceguard-review-eb03.vercel.app/traceguard_desk ("Traceguard Safety Desk")
+OK: these files are up to date:
+  - sites/task-desk/dist/task_desk.network.json
+  - sites\task-desk\dist\agent-mcp.json
+  - sites\task-desk\dist\.well-known\nsdeploy.json
+  - sites\task-desk\dist\.well-known\nsdeploy-agent.json
+  - sites\task-desk\dist\bridge\action-bridge.html
+  - sites\task-desk\dist\bridge\agent-manifest.json
+Network: traceguard_desk
+Front agent: traceguard_front
+Agents: 1
+Toolbox agents for website actions: 2, 2 of them added by this build for names agents list
+  - traceguard_front: 813 instruction chars (+1612 CRUSE context added by the runtime); tools: [website_get_policy, website_review_request]
+  - website_get_policy: toolbox agent for the website action get_policy (added)
+  - website_review_request: toolbox agent for the website action review_request (added)
+Website tools: each agent gets only the toolbox agents in its tools. On this site's page, it gets those the page registers as local-only. Called from another site, it gets the ones bridge/bridge-actions.js shares with that site.
+Added to every agent by the runtime: render_cruse
+Bridge: bridge/action-bridge.html (shares the actions in bridge/bridge-actions.js with the callers they list)
+OK: wrote these files:
+  - dist/traceguard-desk/traceguard_desk.network.json
+  - dist\traceguard-desk\agent-mcp.json
+  - dist\traceguard-desk\.well-known\nsdeploy.json
+  - dist\traceguard-desk\.well-known\nsdeploy-agent.json
+  - dist\traceguard-desk\bridge\action-bridge.html
+  - dist\traceguard-desk\bridge\agent-manifest.json
+Network: traceguard_desk
+Front agent: traceguard_front
+Agents: 1
+Toolbox agents for website actions: 2, 2 of them added by this build for names agents list
+  - traceguard_front: 813 instruction chars (+1612 CRUSE context added by the runtime); tools: [website_get_policy, website_review_request]
+  - website_get_policy: toolbox agent for the website action get_policy (added)
+  - website_review_request: toolbox agent for the website action review_request (added)
+Website tools: each agent gets only the toolbox agents in its tools. On this site's page, it gets those the page registers as local-only. Called from another site, it gets the ones bridge/bridge-actions.js shares with that site.
+Added to every agent by the runtime: render_cruse
+Bridge: bridge/action-bridge.html (shares the actions in bridge/bridge-actions.js with the callers they list)
+OK: these files are up to date:
+  - dist/traceguard-desk/traceguard_desk.network.json
+  - dist\traceguard-desk\agent-mcp.json
+  - dist\traceguard-desk\.well-known\nsdeploy.json
+  - dist\traceguard-desk\.well-known\nsdeploy-agent.json
+  - dist\traceguard-desk\bridge\action-bridge.html
+  - dist\traceguard-desk\bridge\agent-manifest.json

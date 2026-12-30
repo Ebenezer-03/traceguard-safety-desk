@@ -1,0 +1,26 @@
+Partner network: https://traceguard-task-eb03.vercel.app/task_desk
+Caller origin: https://traceguard-review-eb03.vercel.app
+Read: https://traceguard-task-eb03.vercel.app/agent-manifest.json (200)
+Read: https://traceguard-task-eb03.vercel.app/task_desk.network.json (200)
+Read: https://traceguard-task-eb03.vercel.app/links.json (200)
+Read: https://traceguard-task-eb03.vercel.app/bridge/action-bridge.html (200)
+Read: https://traceguard-task-eb03.vercel.app/runtime/action-bridge.js (200)
+Read: https://traceguard-task-eb03.vercel.app/bridge/agent-manifest.json (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge shares no actions, so it gets none of the partner's website_* tools and answers only from its instructions.
+Its front agent's instructions start: "You are the assistant on the Task Desk synthetic demo."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - task_desk_front (front agent): model alibaba/qwen3.8-flash, max_steps 8
+      website action get_demo_catalog, if the partner's bridge shares it with this site
+      website action get_audit_trace, if the partner's bridge shares it with this site
+      partner network https://traceguard-review-eb03.vercel.app/traceguard_desk (on this site's origin: if it is this site's own network at a domain root, the runtime skips this call back)
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "https://traceguard-task-eb03.vercel.app"
+  tools of the calling agent: "https://traceguard-task-eb03.vercel.app/task_desk"
+  link_labels in the .hocon: "https://traceguard-task-eb03.vercel.app/task_desk": "Task Desk" (suggested; write your own)
+  Tool name the model sees: task_desk
+
+OK: https://traceguard-task-eb03.vercel.app/task_desk can be called from https://traceguard-review-eb03.vercel.app.

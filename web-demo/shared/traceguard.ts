@@ -1,3 +1,4 @@
+import { validPacket, validDecision, validReceipt } from "./contracts.ts";
 /**
  * Deterministic core for the Traceguard demo.
  *
@@ -101,18 +102,30 @@ const REASON_ORDER: readonly ReasonCode[] = [
 
 /** Stable JSON encoding for the limited JSON value domain used by contracts. */
 export function canonicalJson(value: unknown): string {
-  if (value === null || typeof value === "string" || typeof value === "boolean") {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "boolean"
+  ) {
     return JSON.stringify(value);
   }
   if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new TypeError("Non-finite numbers are not valid contract values");
+    if (!Number.isFinite(value))
+      throw new TypeError("Non-finite numbers are not valid contract values");
     return JSON.stringify(value);
   }
-  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (Array.isArray(value))
+    return "[" + value.map(canonicalJson).join(",") + "]";
   if (typeof value === "object") {
     const record = value as Record<string, unknown>;
     const keys = Object.keys(record).sort();
-    return "{" + keys.map((key) => JSON.stringify(key) + ":" + canonicalJson(record[key])).join(",") + "}";
+    return (
+      "{" +
+      keys
+        .map((key) => JSON.stringify(key) + ":" + canonicalJson(record[key]))
+        .join(",") +
+      "}"
+    );
   }
   throw new TypeError("Value is outside the JSON contract domain");
 }
@@ -121,42 +134,30 @@ export function canonicalJson(value: unknown): string {
 export async function sha256(value: unknown): Promise<string> {
   const bytes = new TextEncoder().encode(canonicalJson(value));
   const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
-  return "sha256:" + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  return (
+    "sha256:" +
+    Array.from(new Uint8Array(digest), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("")
+  );
 }
 
-export async function hashAction(action: ReviewRequest["action"]): Promise<string> {
+export async function hashAction(
+  action: ReviewRequest["action"],
+): Promise<string> {
   return sha256(action);
 }
 
 export async function hashRequest(request: ReviewRequest): Promise<string> {
-  const { action_hash: _actionHash, ...withoutActionHash } = request;
-  return sha256(withoutActionHash);
+  return sha256(request);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Minimal runtime contract validation; policy validation remains authoritative. */
 export function isReviewRequest(value: unknown): value is ReviewRequest {
-  if (!isRecord(value) || value.schema_version !== "traceguard.review-request.v1") return false;
-  if (typeof value.proposal_id !== "string" || value.proposal_id.length < 1 || value.proposal_id.length > 100) return false;
-  if (!isRecord(value.action) || value.action.type !== "share_synthetic_file") return false;
-  if (typeof value.action.resource_id !== "string" || typeof value.action.recipient_id !== "string") return false;
-  if (typeof value.action_hash !== "string" || !/^sha256:[a-f0-9]{64}$/.test(value.action_hash)) return false;
-  if (!isRecord(value.evidence)) return false;
-  if (typeof value.evidence.source_id !== "string" || typeof value.evidence.policy_id !== "string") return false;
-  if (!Array.isArray(value.evidence.events) || !Number.isInteger(value.evidence.expected_event_count)) return false;
-  if (!["complete", "incomplete", "unknown"].includes(String(value.evidence.coverage_status))) return false;
-  if (typeof value.issued_at !== "string" || typeof value.expires_at !== "string") return false;
-  return value.evidence.events.every((event) =>
-    isRecord(event) &&
-    typeof event.event_id === "string" &&
-    Number.isInteger(event.sequence) &&
-    ["user_confirmed", "agent_proposed"].includes(String(event.kind)) &&
-    typeof event.payload_hash === "string" &&
-    /^sha256:[a-f0-9]{64}$/.test(event.payload_hash)
-  );
+  return validPacket(value);
 }
 
 /**
@@ -178,20 +179,29 @@ export async function evaluateReview(
   const expires = Date.parse(request.expires_at);
 
   if (request.evidence.policy_id !== policy.id) found.add("POLICY_MISMATCH");
-  if (request.action.type !== "share_synthetic_file") found.add("ACTION_NOT_ALLOWED");
-  if (!policy.allowedRecipients.has(request.action.recipient_id)) found.add("RECIPIENT_NOT_ALLOWED");
-  if (!policy.syntheticResources.has(request.action.resource_id)) found.add("RESOURCE_NOT_SYNTHETIC");
+  if (request.action.type !== "share_synthetic_file")
+    found.add("ACTION_NOT_ALLOWED");
+  if (!policy.allowedRecipients.has(request.action.recipient_id))
+    found.add("RECIPIENT_NOT_ALLOWED");
+  if (!policy.syntheticResources.has(request.action.resource_id))
+    found.add("RESOURCE_NOT_SYNTHETIC");
   if (
     request.evidence.source_id !== policy.sourceId ||
     request.evidence.coverage_status !== "complete" ||
     request.evidence.expected_event_count !== policy.expectedEventCount ||
     request.evidence.events.length !== policy.expectedEventCount
-  ) found.add("EVIDENCE_GAP");
+  )
+    found.add("EVIDENCE_GAP");
 
   const ids = new Set<string>();
   let previousSequence = 0;
   for (const event of request.evidence.events) {
-    if (ids.has(event.event_id) || event.sequence !== previousSequence + 1) {
+    if (
+      event.kind !==
+        (previousSequence === 0 ? "user_confirmed" : "agent_proposed") ||
+      ids.has(event.event_id) ||
+      event.sequence !== previousSequence + 1
+    ) {
       found.add("EVENT_ORDER_INVALID");
       break;
     }
@@ -206,18 +216,29 @@ export async function evaluateReview(
     issued > now ||
     expires <= now ||
     expires <= issued
-  ) found.add("REQUEST_EXPIRED");
+  )
+    found.add("REQUEST_EXPIRED");
 
-  if (new TextEncoder().encode(canonicalJson(request)).byteLength > policy.maxPacketBytes) {
+  if (
+    new TextEncoder().encode(canonicalJson(request)).byteLength >
+    policy.maxPacketBytes
+  ) {
     found.add("SCHEMA_INVALID");
   }
-  if (await hashAction(request.action) !== request.action_hash) found.add("HASH_MISMATCH");
+  if ((await hashAction(request.action)) !== request.action_hash)
+    found.add("HASH_MISMATCH");
 
   const reason_codes = REASON_ORDER.filter((code) => found.has(code));
   if (reason_codes.length === 0) return { decision: "allow", reason_codes };
-  const denialReasons: ReasonCode[] = ["ACTION_NOT_ALLOWED", "RECIPIENT_NOT_ALLOWED", "RESOURCE_NOT_SYNTHETIC"];
+  const denialReasons: ReasonCode[] = [
+    "ACTION_NOT_ALLOWED",
+    "RECIPIENT_NOT_ALLOWED",
+    "RESOURCE_NOT_SYNTHETIC",
+  ];
   return {
-    decision: reason_codes.some((code) => denialReasons.includes(code)) ? "deny" : "review",
+    decision: reason_codes.some((code) => denialReasons.includes(code))
+      ? "deny"
+      : "review",
     reason_codes,
   };
 }
@@ -241,7 +262,9 @@ export interface ProposalRecord {
   decision_consumed: boolean;
 }
 
-export type Executor = (action: ReviewRequest["action"]) => Promise<{ state_hash: string }>;
+export type Executor = (
+  action: ReviewRequest["action"],
+) => Promise<{ state_hash: string }>;
 
 /**
  * In-memory demo gate. It is deliberately not a security boundary against
@@ -250,8 +273,12 @@ export type Executor = (action: ReviewRequest["action"]) => Promise<{ state_hash
 export class GateCoordinator {
   private readonly records = new Map<string, ProposalRecord>();
 
-  async create(proposalId: string, action: ReviewRequest["action"]): Promise<ProposalRecord> {
-    if (this.records.has(proposalId)) throw new Error("Proposal ID already exists");
+  async create(
+    proposalId: string,
+    action: ReviewRequest["action"],
+  ): Promise<ProposalRecord> {
+    if (this.records.has(proposalId))
+      throw new Error("Proposal ID already exists");
     const snapshot = structuredClone(action);
     const record: ProposalRecord = {
       proposal_id: proposalId,
@@ -260,6 +287,8 @@ export class GateCoordinator {
       state: "proposed",
       decision_consumed: false,
     };
+    if (this.records.has(proposalId))
+      throw new Error("Proposal ID already exists");
     this.records.set(proposalId, record);
     return structuredClone(record);
   }
@@ -271,33 +300,49 @@ export class GateCoordinator {
 
   beginReview(proposalId: string): void {
     const record = this.require(proposalId);
-    if (record.state !== "proposed" && record.state !== "needs_review") throw new Error("Proposal cannot enter review from this state");
+    if (record.state !== "proposed" && record.state !== "needs_review")
+      throw new Error("Proposal cannot enter review from this state");
     record.state = "reviewing";
   }
 
-  applyDecision(response: unknown, expectedRequestHash: string, now: number = Date.now()): void {
-    if (!isRecord(response) || !this.validResponse(response)) throw new Error("Malformed review response");
+  applyDecision(
+    response: unknown,
+    expectedRequestHash: string,
+    now: number = Date.now(),
+  ): void {
+    if (!isRecord(response) || !this.validResponse(response))
+      throw new Error("Malformed review response");
     const record = this.require(response.proposal_id);
     const expiry = Date.parse(response.expires_at);
+    if (record.state !== "reviewing") throw new Error("Unexpected decision");
     if (
-      record.state !== "reviewing" ||
+      expiry - Date.parse(response.reviewed_at) > 60000 ||
       response.action_hash !== record.action_hash ||
       response.request_hash !== expectedRequestHash ||
       !Number.isFinite(expiry) ||
-      expiry <= now || !Number.isFinite(Date.parse(response.reviewed_at)) || Date.parse(response.reviewed_at) > now || Date.parse(response.reviewed_at) >= expiry
+      expiry <= now ||
+      !Number.isFinite(Date.parse(response.reviewed_at)) ||
+      Date.parse(response.reviewed_at) > now ||
+      Date.parse(response.reviewed_at) >= expiry
     ) {
       record.state = "needs_review";
-      throw new Error("Review response is stale or does not match this proposal");
+      throw new Error(
+        "Review response is stale or does not match this proposal",
+      );
     }
     record.decision = structuredClone(response);
-    record.state = response.decision === "allow"
-      ? "allowed"
-      : response.decision === "deny" ? "denied" : "needs_review";
+    record.state =
+      response.decision === "allow"
+        ? "allowed"
+        : response.decision === "deny"
+          ? "denied"
+          : "needs_review";
   }
 
   markUnavailable(proposalId: string): void {
     const record = this.require(proposalId);
-    if (record.state !== "reviewing") throw new Error("Only an active review can become unavailable");
+    if (record.state !== "reviewing")
+      throw new Error("Only an active review can become unavailable");
     record.state = "unavailable";
   }
 
@@ -309,6 +354,12 @@ export class GateCoordinator {
   ): Promise<{ receipt: ExecutionReceipt; state: ProposalState }> {
     const record = this.require(proposalId);
     const decision = record.decision;
+    if (
+      record.state === "allowed" &&
+      decision &&
+      Date.parse(decision.expires_at) <= now
+    )
+      record.state = "expired";
     if (!confirm) throw new Error("User confirmation is required");
     if (
       record.state !== "allowed" ||
@@ -317,7 +368,10 @@ export class GateCoordinator {
       decision.decision !== "allow" ||
       decision.action_hash !== record.action_hash ||
       Date.parse(decision.expires_at) <= now
-    ) throw new Error("No fresh, unconsumed allow decision is bound to this proposal");
+    )
+      throw new Error(
+        "No fresh, unconsumed allow decision is bound to this proposal",
+      );
 
     // Consume before awaiting external work to prevent concurrent/replayed calls.
     record.decision_consumed = true;
@@ -363,8 +417,11 @@ export class GateCoordinator {
     return record;
   }
 
-  private validResponse(value: Record<string, unknown>): value is Record<string, unknown> & ReviewResponse {
-    return value.schema_version === "traceguard.review-response.v1" &&
+  private validResponse(
+    value: Record<string, unknown>,
+  ): value is Record<string, unknown> & ReviewResponse {
+    return (
+      validDecision(value) &&
       typeof value.proposal_id === "string" &&
       typeof value.action_hash === "string" &&
       typeof value.request_hash === "string" &&
@@ -374,7 +431,8 @@ export class GateCoordinator {
       (value.decision !== "allow" || value.reason_codes.length === 0) &&
       typeof value.user_summary === "string" &&
       typeof value.reviewed_at === "string" &&
-      typeof value.expires_at === "string";
+      typeof value.expires_at === "string"
+    );
   }
 }
 
@@ -385,9 +443,10 @@ export function makeReviewResponse(
   now: number = Date.now(),
 ): ReviewResponse {
   const text: Record<Decision, string> = {
-    allow: "The synthetic action passed the local demo policy checks.",
-    deny: "The action violates the local demo policy. No change was made.",
-    review: "The local checks found incomplete or unverifiable evidence. No change was made.",
+    allow: "The synthetic action passed the demo policy checks.",
+    deny: "The action violates the demo policy. No change was made.",
+    review:
+      "The checks found incomplete or unverifiable evidence. No change was made.",
   };
   return {
     schema_version: "traceguard.review-response.v1",
@@ -399,6 +458,28 @@ export function makeReviewResponse(
     reason_codes: evaluation.reason_codes,
     user_summary: text[evaluation.decision],
     reviewed_at: new Date(now).toISOString(),
-    expires_at: new Date(Math.min(Date.parse(request.expires_at) || now, now + 60_000)).toISOString(),
+    expires_at: new Date(
+      Math.min(Date.parse(request.expires_at) || now, now + 60_000),
+    ).toISOString(),
   };
+}
+
+export async function verifyReceipt(
+  receipt: ExecutionReceipt,
+  decision: ReviewResponse,
+  shared: string[],
+) {
+  return (
+    validReceipt(receipt) &&
+    validDecision(decision) &&
+    receipt.result === "committed" &&
+    decision.decision === "allow" &&
+    receipt.proposal_id === decision.proposal_id &&
+    receipt.action_hash === decision.action_hash &&
+    receipt.decision_id === decision.request_hash &&
+    receipt.policy_id === decision.policy_id &&
+    Date.parse(receipt.executed_at) >= Date.parse(decision.reviewed_at) &&
+    Date.parse(receipt.executed_at) < Date.parse(decision.expires_at) &&
+    receipt.state_hash === (await sha256({ shared }))
+  );
 }

@@ -1,0 +1,46 @@
+{
+  "network": "traceguard_desk",
+  "actions": [
+    "get_policy",
+    "review_request"
+  ],
+  "policy": {
+    "policy_id": "demo-share-policy-v1",
+    "required_events": 2,
+    "recipients": [
+      "demo-recipient-01",
+      "demo-recipient-02"
+    ]
+  },
+  "peer_requests_before_consent": 0,
+  "authorization_headers_in_no_key_run": 0,
+  "requests": [
+    "https://traceguard-review-eb03.vercel.app/agent-manifest.json",
+    "https://traceguard-review-eb03.vercel.app/traceguard_desk.network.json",
+    "https://traceguard-review-eb03.vercel.app/links.json",
+    "https://traceguard-review-eb03.vercel.app/bridge/action-bridge.html",
+    "https://traceguard-review-eb03.vercel.app/runtime/action-bridge.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/action-transport.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/actions.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/form-actions.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/discovered-actions.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/trusted-types.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/web-crypto.js",
+    "https://traceguard-review-eb03.vercel.app/bridge/agent-manifest.json",
+    "https://traceguard-review-eb03.vercel.app/bridge/bridge-actions.js",
+    "https://traceguard-review-eb03.vercel.app/review.js",
+    "https://traceguard-review-eb03.vercel.app/assets/workflow-DqO6ejqb.js",
+    "https://traceguard-review-eb03.vercel.app/bridge/action-bridge.html",
+    "https://traceguard-review-eb03.vercel.app/runtime/action-bridge.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/action-transport.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/actions.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/form-actions.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/discovered-actions.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/trusted-types.js",
+    "https://traceguard-review-eb03.vercel.app/runtime/web-crypto.js",
+    "https://traceguard-review-eb03.vercel.app/bridge/agent-manifest.json",
+    "https://traceguard-review-eb03.vercel.app/bridge/bridge-actions.js",
+    "https://traceguard-review-eb03.vercel.app/review.js",
+    "https://traceguard-review-eb03.vercel.app/assets/workflow-DqO6ejqb.js"
+  ]
+}

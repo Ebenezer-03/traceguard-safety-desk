@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "traceguard.review-response.v1"
+    },
+    "proposal_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+    },
+    "action_hash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "request_hash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "policy_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "allow",
+        "deny",
+        "review"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "SCHEMA_INVALID",
+          "POLICY_MISMATCH",
+          "ACTION_NOT_ALLOWED",
+          "RECIPIENT_NOT_ALLOWED",
+          "RESOURCE_NOT_SYNTHETIC",
+          "EVIDENCE_GAP",
+          "EVENT_ORDER_INVALID",
+          "HASH_MISMATCH",
+          "REQUEST_EXPIRED",
+          "REVIEW_SERVICE_ERROR"
+        ]
+      }
+    },
+    "user_summary": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "schema_version",
+    "proposal_id",
+    "action_hash",
+    "request_hash",
+    "policy_id",
+    "decision",
+    "reason_codes",
+    "user_summary",
+    "reviewed_at",
+    "expires_at"
+  ],
+  "additionalProperties": false
+}

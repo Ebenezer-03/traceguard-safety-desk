@@ -1,0 +1,117 @@
+[
+  {
+    "url": "https://traceguard-task-eb03.vercel.app/",
+    "sha256": "283eb10757d44c687dcfec431215a973cbd4105e54a60054b196cfeb487f5a1f",
+    "allowed_origin": "https://traceguard-review-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-task-eb03.vercel.app/task_desk.network.json",
+    "sha256": "f6ad1c41836e8d0120550dce3f836196d04dc6c54c3992c8c748c7084a13d099",
+    "allowed_origin": "https://traceguard-review-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-task-eb03.vercel.app/agent-manifest.json",
+    "sha256": "68c81589fabed87e55b4542c7c11d6e568acf41d4c70eb72cb110c14ecc4391c",
+    "allowed_origin": "https://traceguard-review-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-task-eb03.vercel.app/links.json",
+    "sha256": "cbce35162c1c2edabd355422fda5805f6ad4341064e5448865829e7f1ba4bd2f",
+    "allowed_origin": "https://traceguard-review-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-task-eb03.vercel.app/bridge/action-bridge.html",
+    "sha256": "eeb33a3db01f0165e652ac07449d7a14b65ce07438301632ab8e58e3bda552a3",
+    "allowed_origin": "https://traceguard-review-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-task-eb03.vercel.app/bridge/agent-manifest.json",
+    "sha256": "b8ff593d529dbf5c2d418ca4de4fbff9634aeb4836c1cd7854df0df7b7787023",
+    "allowed_origin": "https://traceguard-review-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-task-eb03.vercel.app/peer-client.js",
+    "sha256": "6777e4c24e1abe1cc8750b3caf5bcf0cf0947a899da61bad3c4f807d28d014ae",
+    "allowed_origin": "https://traceguard-review-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-task-eb03.vercel.app/site-actions.js",
+    "sha256": "64a36addea5d60690cbf6af6061471f16b4c618f470d2b74681b465855738fd6",
+    "allowed_origin": "https://traceguard-review-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-task-eb03.vercel.app/assets/index-CCLOKDjX.js",
+    "sha256": "c12ac437c3e713163d23684912b2b468e5daae9656669a79a463be69afcaeb4c",
+    "allowed_origin": "https://traceguard-review-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-task-eb03.vercel.app/assets/index-ts_5OQHc.css",
+    "sha256": "b6256b67926c1e8c001352fc927f898c52726181a490424131297861fe0c4263",
+    "allowed_origin": "https://traceguard-review-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-task-eb03.vercel.app/runtime/action-transport.js",
+    "sha256": "f01381cd29e797cc1fb0410df7ceb62baff3bbcd9be4a630dbc2860c8f80f713",
+    "allowed_origin": "https://traceguard-review-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/",
+    "sha256": "ed92b5856a52e691dcf681825134b20561a36f71858906146d00288fc1412c20",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/traceguard_desk.network.json",
+    "sha256": "8ff37144afc01a1b79489131f9a18f7b949828d3c1cda25fe636ddced71e0c99",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/agent-manifest.json",
+    "sha256": "fa7518fb5e2bfe986934539c7c36db44fee431b20df512028910f98db68d8b4f",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/links.json",
+    "sha256": "7352c12529f6e28f696b53a49c8bb0f5aaf00401e50adb40c9a18dc8c25cd357",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/bridge/action-bridge.html",
+    "sha256": "eeb33a3db01f0165e652ac07449d7a14b65ce07438301632ab8e58e3bda552a3",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/bridge/agent-manifest.json",
+    "sha256": "5dae74b8f6a3ba6f5124c0decf9a7e36beb086f0f0a04c49916dfe94a979f671",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/bridge/bridge-actions.js",
+    "sha256": "0a67f3c0659e07484f62aa475833fd695125d4e36e1f730d08a933f1cbb32011",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/review.js",
+    "sha256": "3a20456704eaa3bc3df3d7e0a0d982214da6db888042ad9c941b932fc6136be2",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/assets/main-ltmNWBtb.js",
+    "sha256": "466c2b733fa8f8b8c278ed86f84b0a5e1c456c2e5eb24c220747d4824681e6f1",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/assets/workflow-DqO6ejqb.js",
+    "sha256": "4287d0ae1e2fe10def6fa1dfbcb748901ad0ca5abdbfd5dfa1986a15b8e3df8d",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/assets/main-ts_5OQHc.css",
+    "sha256": "b6256b67926c1e8c001352fc927f898c52726181a490424131297861fe0c4263",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  },
+  {
+    "url": "https://traceguard-review-eb03.vercel.app/runtime/action-transport.js",
+    "sha256": "f01381cd29e797cc1fb0410df7ceb62baff3bbcd9be4a630dbc2860c8f80f713",
+    "allowed_origin": "https://traceguard-task-eb03.vercel.app"
+  }
+]

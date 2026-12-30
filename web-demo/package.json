@@ -10,9 +10,17 @@
     "dev": "concurrently -k -n task,traceguard -c blue,magenta \"npm:dev:task\" \"npm:dev:traceguard\"",
     "dev:task": "npm run dev --workspace traceguard-task-desk",
     "dev:traceguard": "npm run dev --workspace traceguard-safety-desk",
-    "build": "npm run build:task && npm run build:traceguard",
+    "build": "npm run build:task && npm run build:traceguard && node scripts/networks.mjs --production",
     "build:task": "npm run build --workspace traceguard-task-desk",
-    "build:traceguard": "npm run build --workspace traceguard-safety-desk"
+    "build:traceguard": "npm run build --workspace traceguard-safety-desk",
+    "test": "node --test scripts/gate.test.mjs scripts/policy.test.mjs scripts/invariants.test.mjs",
+    "check:networks": "node scripts/networks.mjs"
   },
-  "devDependencies": { "concurrently": "^9.1.2" }
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "dependencies": {
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1"
+  }
 }

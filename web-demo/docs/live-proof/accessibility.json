@@ -1,0 +1,28 @@
+{
+  "task": {
+    "passes": 25,
+    "manual": [
+      "color-contrast"
+    ],
+    "violations": []
+  },
+  "consent": {
+    "passes": 12,
+    "manual": [],
+    "violations": []
+  },
+  "allowed": {
+    "passes": 25,
+    "manual": [
+      "color-contrast"
+    ],
+    "violations": []
+  },
+  "review": {
+    "passes": 19,
+    "manual": [
+      "color-contrast"
+    ],
+    "violations": []
+  }
+}

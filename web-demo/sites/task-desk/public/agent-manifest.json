@@ -1,23 +1,30 @@
 {
   "brand": "Task Desk",
-  "networks": [{
-    "name": "task_desk",
-    "front_man": "task_desk_front",
-    "hocon": "./task_desk.network.json",
-    "description": "Prepare a synthetic file share and request an evidence review from Traceguard.",
-    "tags": ["agentified-website", "safety-review"],
-    "sample_queries": [
-      "Prepare a synthetic share to an approved demo recipient.",
-      "Ask Traceguard to review this action packet.",
-      "Explain why an incomplete evidence packet needs review."
-    ]
-  }],
+  "networks": [
+    {
+      "name": "task_desk",
+      "front_man": "task_desk_front",
+      "hocon": "./task_desk.network.json",
+      "description": "Prepare a synthetic file share and request an evidence review from Traceguard.",
+      "tags": [
+        "agentified-website",
+        "safety-review"
+      ],
+      "sample_queries": [
+        "Prepare a synthetic share to an approved demo recipient.",
+        "Ask Traceguard to review this action packet.",
+        "Explain why an incomplete evidence packet needs review."
+      ]
+    }
+  ],
   "llm_router": {
     "base_url": "https://api.otari.ai/api/v1",
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": ["http://localhost:5174"],
+  "allowed_peers": [
+    "http://localhost:5174"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
@@ -30,17 +37,26 @@
     "available": false,
     "reason": "Static demo bundle; no public MCP facade."
   },
-  "theme": { "primary": "#176b50" },
+  "theme": {
+    "primary": "#176b50"
+  },
   "linking": {
     "protocol": "nsdeploy-link/v1",
-    "exports": [{
-      "network": "task_desk",
-      "front_man": "task_desk_front",
-      "aliases": ["task_desk", "task_desk_front"],
-      "url": "task_desk"
-    }],
+    "exports": [
+      {
+        "network": "task_desk",
+        "front_man": "task_desk_front",
+        "aliases": [
+          "task_desk",
+          "task_desk_front"
+        ],
+        "url": "task_desk"
+      }
+    ],
     "imports": [],
-    "link_updates": { "mode": "browser-local" }
+    "link_updates": {
+      "mode": "browser-local"
+    }
   },
   "deployment": {
     "mode": "static",
@@ -49,5 +65,14 @@
     "direct_byok": true,
     "direct_mcp_requires_cors": true,
     "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_demo_catalog",
+      "get_audit_trace"
+    ]
   }
 }

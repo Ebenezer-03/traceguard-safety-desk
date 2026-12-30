@@ -1,0 +1,26 @@
+Partner network: https://traceguard-review-eb03.vercel.app/traceguard_desk
+Caller origin: https://traceguard-task-eb03.vercel.app
+Read: https://traceguard-review-eb03.vercel.app/agent-manifest.json (200)
+Read: https://traceguard-review-eb03.vercel.app/traceguard_desk.network.json (200)
+Read: https://traceguard-review-eb03.vercel.app/links.json (200)
+Read: https://traceguard-review-eb03.vercel.app/bridge/action-bridge.html (200)
+Read: https://traceguard-review-eb03.vercel.app/runtime/action-bridge.js (200)
+Read: https://traceguard-review-eb03.vercel.app/bridge/agent-manifest.json (200)
+Read: https://traceguard-review-eb03.vercel.app/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads https://traceguard-review-eb03.vercel.app/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins, are in the partner's actions.agentTools, and that each agent lists in its tools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the Traceguard Safety Desk. You receive synthetic action-review packets and explain only the fields and limitations present in the request."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - traceguard_front (front agent): model alibaba/qwen3.8-flash, max_steps 6
+      website action get_policy, if the partner's bridge shares it with this site
+      website action review_request, if the partner's bridge shares it with this site
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "https://traceguard-review-eb03.vercel.app"
+  tools of the calling agent: "https://traceguard-review-eb03.vercel.app/traceguard_desk"
+  link_labels in the .hocon: "https://traceguard-review-eb03.vercel.app/traceguard_desk": "Traceguard Safety Desk" (suggested; write your own)
+  Tool name the model sees: traceguard_desk
+
+OK: https://traceguard-review-eb03.vercel.app/traceguard_desk can be called from https://traceguard-task-eb03.vercel.app.
